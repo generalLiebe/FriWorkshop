@@ -1,0 +1,167 @@
+openapi: 3.0.3
+info:
+  title: FriWorkshop テーマ4 アイテム管理API
+  version: 1.0.0
+  description: |
+    課題41〜48で作成したAPIの仕様．データはサーバのメモリ上の配列で管理しており，
+    サーバを再起動すると初期データ（id 1〜3）に戻る．
+servers:
+  - url: http://localhost:3000
+paths:
+  /:
+    get:
+      summary: 動作確認（Hello, API!）
+      responses:
+        '200':
+          description: 固定の文字列を返す
+          content:
+            text/html:
+              schema: { type: string, example: 'Hello, API!' }
+  /api/greet:
+    get:
+      summary: あいさつを返す
+      parameters:
+        - name: name
+          in: query
+          required: false
+          schema: { type: string }
+          example: Ushiama
+      responses:
+        '200':
+          description: あいさつ文（nameがあれば名前入り）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string, example: 'Hello, Ushiama!' }
+  /api/echo:
+    post:
+      summary: 送られたJSONをそのまま返す
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+            example: { name: Ushiama, age: 20 }
+      responses:
+        '200':
+          description: リクエストボディと同じJSON
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/items:
+    get:
+      summary: アイテム一覧を取得
+      responses:
+        '200':
+          description: アイテムの配列
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Item' }
+    post:
+      summary: アイテムを追加
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ItemInput' }
+      responses:
+        '201':
+          description: 追加したアイテム
+          headers:
+            Location:
+              description: 追加したアイテムのURL
+              schema: { type: string, example: /api/items/4 }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Item' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/items/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer }
+        example: 2
+    get:
+      summary: アイテムを1件取得
+      responses:
+        '200':
+          description: 該当アイテム
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Item' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      summary: アイテムを置き換える（nameは必須）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ItemInput' }
+      responses:
+        '200':
+          description: 更新後のアイテム
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Item' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      summary: アイテムを部分更新（送った項目だけ変更）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: 更新後のアイテム
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Item' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      summary: アイテムを削除
+      responses:
+        '204': { description: 削除成功（ボディなし） }
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  schemas:
+    Item:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer, example: 2 }
+        name: { type: string, example: バナナ }
+    ItemInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, example: ぶどう }
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+        message: { type: string }
+  responses:
+    BadRequest:
+      description: 入力が不正（nameが空・JSONが壊れている等）
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: Bad Request, message: name は空でない文字列で指定してください }
+    NotFound:
+      description: 該当するアイテムが存在しない
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: Not Found, message: id=99 のアイテムは存在しません }

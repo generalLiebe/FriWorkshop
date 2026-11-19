@@ -1,0 +1,19 @@
+$ curl -i http://localhost:3000/api/greet
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 20
+
+{"message":"Hello!"}
+
+$ curl -i 'http://localhost:3000/api/greet?name=Ushiama'
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 29
+
+{"message":"Hello, Ushiama!"}
+
+$ curl -s -G http://localhost:3000/api/greet --data-urlencode 'name=太郎'
+{"message":"Hello, 太郎!"}
+

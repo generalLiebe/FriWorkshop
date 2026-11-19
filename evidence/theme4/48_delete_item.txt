@@ -1,0 +1,28 @@
+$ curl -s http://localhost:3000/api/items
+[{"id":1,"name":"りんご"},{"id":2,"name":"バナナ（徳用）"},{"id":3,"name":"みかん"},{"id":4,"name":"ぶどう"}]
+
+$ curl -i -X DELETE http://localhost:3000/api/items/2
+HTTP/1.1 204 No Content
+X-Powered-By: Express
+
+
+
+$ curl -s http://localhost:3000/api/items
+[{"id":1,"name":"りんご"},{"id":3,"name":"みかん"},{"id":4,"name":"ぶどう"}]
+
+$ curl -i http://localhost:3000/api/items/2
+HTTP/1.1 404 Not Found
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 75
+
+{"error":"Not Found","message":"id=2 のアイテムは存在しません"}
+
+$ curl -i -X DELETE http://localhost:3000/api/items/2
+HTTP/1.1 404 Not Found
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 75
+
+{"error":"Not Found","message":"id=2 のアイテムは存在しません"}
+
