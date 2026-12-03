@@ -1,0 +1,28 @@
+$ curl -i -X POST http://localhost:3000/api/items -H 'Content-Type: application/json' -d '{"name":"ぶどう"}'
+HTTP/1.1 201 Created
+X-Powered-By: Express
+Location: /api/items/4
+Content-Type: application/json; charset=utf-8
+Content-Length: 27
+
+{"id":4,"name":"ぶどう"}
+
+$ curl -s http://localhost:3000/api/items
+[{"id":1,"name":"りんご"},{"id":2,"name":"バナナ"},{"id":3,"name":"みかん"},{"id":4,"name":"ぶどう"}]
+
+$ curl -i -X POST http://localhost:3000/api/items -H 'Content-Type: application/json' -d '{"name":""}'
+HTTP/1.1 400 Bad Request
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 92
+
+{"error":"Bad Request","message":"name は空でない文字列で指定してください"}
+
+$ curl -i -X POST http://localhost:3000/api/items -H 'Content-Type: application/json' -d '{}'
+HTTP/1.1 400 Bad Request
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 92
+
+{"error":"Bad Request","message":"name は空でない文字列で指定してください"}
+

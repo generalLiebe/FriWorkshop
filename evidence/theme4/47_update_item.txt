@@ -1,0 +1,46 @@
+$ curl -s http://localhost:3000/api/items/2
+{"id":2,"name":"バナナ"}
+
+$ curl -i -X PUT http://localhost:3000/api/items/2 -H 'Content-Type: application/json' -d '{"name":"完熟バナナ"}'
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 33
+
+{"id":2,"name":"完熟バナナ"}
+
+$ curl -s http://localhost:3000/api/items/2
+{"id":2,"name":"完熟バナナ"}
+
+$ curl -i -X PUT http://localhost:3000/api/items/2 -H 'Content-Type: application/json' -d '{}'
+HTTP/1.1 400 Bad Request
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 66
+
+{"error":"Bad Request","message":"PUTでは name が必須です"}
+
+$ curl -i -X PATCH http://localhost:3000/api/items/2 -H 'Content-Type: application/json' -d '{}'
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 33
+
+{"id":2,"name":"完熟バナナ"}
+
+$ curl -i -X PATCH http://localhost:3000/api/items/2 -H 'Content-Type: application/json' -d '{"name":"バナナ（徳用）"}'
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 39
+
+{"id":2,"name":"バナナ（徳用）"}
+
+$ curl -i -X PUT http://localhost:3000/api/items/99 -H 'Content-Type: application/json' -d '{"name":"x"}'
+HTTP/1.1 404 Not Found
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 76
+
+{"error":"Not Found","message":"id=99 のアイテムは存在しません"}
+

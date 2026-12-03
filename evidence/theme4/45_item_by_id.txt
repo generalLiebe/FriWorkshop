@@ -1,0 +1,24 @@
+$ curl -i http://localhost:3000/api/items/2
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 27
+
+{"id":2,"name":"バナナ"}
+
+$ curl -i http://localhost:3000/api/items/99
+HTTP/1.1 404 Not Found
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 76
+
+{"error":"Not Found","message":"id=99 のアイテムは存在しません"}
+
+$ curl -i http://localhost:3000/api/items/abc
+HTTP/1.1 404 Not Found
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 77
+
+{"error":"Not Found","message":"id=abc のアイテムは存在しません"}
+

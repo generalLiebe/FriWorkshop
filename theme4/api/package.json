@@ -1,0 +1,14 @@
+{
+  "name": "theme4-api",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "description": "FriWorkshop テーマ4 API",
+  "type": "module",
+  "dependencies": {
+    "express": "^5.3.0"
+  },
+  "private": true
+}
