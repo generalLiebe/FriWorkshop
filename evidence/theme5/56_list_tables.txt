@@ -1,0 +1,7 @@
+$ npm run tables
+接続しました: ../db/workshop.db
+SQLiteのバージョン: 3.50.0
+
+テーブル一覧:
+- posts（5件）: id, user_id, title, likes, created_at
+- users（4件）: id, name, email, age, created_at
