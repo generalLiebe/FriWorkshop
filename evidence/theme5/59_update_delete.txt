@@ -1,0 +1,62 @@
+$ curl -s http://localhost:3000/api/items/4
+{"id":4,"name":"ぶどう","note":"山梨県産","created_at":"2026-12-04 00:50:18","updated_at":"2026-12-04 00:50:18"}
+
+$ curl -i -X PUT http://localhost:3000/api/items/4 -H 'Content-Type: application/json' -d '{"name":"シャインマスカット"}'
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 125
+
+{"id":4,"name":"シャインマスカット","note":"","created_at":"2026-12-04 00:50:18","updated_at":"2026-12-04 00:50:20"}
+
+$ curl -i -X PATCH http://localhost:3000/api/items/4 -H 'Content-Type: application/json' -d '{"note":"長野県産"}'
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 137
+
+{"id":4,"name":"シャインマスカット","note":"長野県産","created_at":"2026-12-04 00:50:18","updated_at":"2026-12-04 00:50:20"}
+
+$ curl -i -X PATCH http://localhost:3000/api/items/4 -H 'Content-Type: application/json' -d '{"name":""}'
+HTTP/1.1 400 Bad Request
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 83
+
+{"error":"Bad Request","message":"name は1〜50文字で指定してください"}
+
+$ curl -i -X PUT http://localhost:3000/api/items/99 -H 'Content-Type: application/json' -d '{"name":"x"}'
+HTTP/1.1 404 Not Found
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 76
+
+{"error":"Not Found","message":"id=99 のアイテムは存在しません"}
+
+$ curl -i -X DELETE http://localhost:3000/api/items/5
+HTTP/1.1 204 No Content
+X-Powered-By: Express
+
+
+
+$ curl -i -X DELETE http://localhost:3000/api/items/5
+HTTP/1.1 404 Not Found
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 75
+
+{"error":"Not Found","message":"id=5 のアイテムは存在しません"}
+
+$ sqlite3 -header -column data/app.db 'SELECT id, name, note, created_at, updated_at FROM items'
+id  name       note  created_at           updated_at         
+--  ---------  ----  -------------------  -------------------
+1   りんご              2026-12-04 00:50:18  2026-12-04 00:50:18
+2   バナナ              2026-12-04 00:50:18  2026-12-04 00:50:18
+3   みかん              2026-12-04 00:50:18  2026-12-04 00:50:18
+4   シャインマスカット  長野県産  2026-12-04 00:50:18  2026-12-04 00:50:20
+
+
+# サーバを再起動した後もデータが残っている（配列で管理していたテーマ4との違い）
+$ curl -s http://localhost:3000/api/items
+[{"id":1,"name":"りんご","note":"","created_at":"2026-12-04 00:50:18","updated_at":"2026-12-04 00:50:18"},{"id":2,"name":"バナナ","note":"","created_at":"2026-12-04 00:50:18","updated_at":"2026-12-04 00:50:18"},{"id":3,"name":"みかん","note":"","created_at":"2026-12-04 00:50:18","updated_at":"2026-12-04 00:50:18"},{"id":4,"name":"シャインマスカット","note":"長野県産","created_at":"2026-12-04 00:50:18","updated_at":"2026-12-04 00:50:20"}]
+

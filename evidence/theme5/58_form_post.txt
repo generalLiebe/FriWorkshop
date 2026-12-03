@@ -1,0 +1,40 @@
+$ curl -i http://localhost:3000/items -d 'name=ぶどう' -d 'note=山梨県産'
+HTTP/1.1 303 See Other
+X-Powered-By: Express
+Location: /?added=4
+Vary: Accept
+Content-Type: text/plain; charset=utf-8
+Content-Length: 35
+
+See Other. Redirecting to /?added=4
+
+$ curl -i http://localhost:3000/items -d 'name=   ' -d 'note=空の名前'
+HTTP/1.1 303 See Other
+X-Powered-By: Express
+Location: /?error=%E5%90%8D%E5%89%8D%E3%81%AF1%E3%80%9C50%E6%96%87%E5%AD%97%EF%BC%8C%E3%83%A1%E3%83%A2%E3%81%AF200%E6%96%87%E5%AD%97%E4%BB%A5%E5%86%85%E3%81%A7%E5%85%A5%E5%8A%9B%E3%81%97%E3%81%A6%E3%81%8F%E3%81%A0%E3%81%95%E3%81%84
+Vary: Accept
+Content-Type: text/plain; charset=utf-8
+Content-Length: 247
+
+See Other. Redirecting to /?error=%E5%90%8D%E5%89%8D%E3%81%AF1%E3%80%9C50%E6%96%87%E5%AD%97%EF%BC%8C%E3%83%A1%E3%83%A2%E3%81%AF200%E6%96%87%E5%AD%97%E4%BB%A5%E5%86%85%E3%81%A7%E5%85%A5%E5%8A%9B%E3%81%97%E3%81%A6%E3%81%8F%E3%81%A0%E3%81%95%E3%81%84
+
+$ curl -i http://localhost:3000/items --data-urlencode "name=x'); DROP TABLE items; --"
+HTTP/1.1 303 See Other
+X-Powered-By: Express
+Location: /?added=5
+Vary: Accept
+Content-Type: text/plain; charset=utf-8
+Content-Length: 35
+
+See Other. Redirecting to /?added=5
+
+$ sqlite3 -header -column data/app.db 'SELECT id, name, note FROM items'
+id  name                       note
+--  -------------------------  ----
+1   りんご                            
+2   バナナ                            
+3   みかん                            
+4   ぶどう                        山梨県産
+5   x'); DROP TABLE items; --      
+
+

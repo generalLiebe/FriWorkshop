@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>アイテム管理（テーマ5）</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>アイテム管理</h1>
+    <p class="lead">入力したデータはサーバのSQLiteデータベースに保存されます．</p>
+
+    <p id="flash" class="flash" hidden></p>
+
+    <!-- 課題58：通常のHTMLフォーム．送信すると POST /items（x-www-form-urlencoded）になる -->
+    <section>
+      <h2>新規登録</h2>
+      <form action="/items" method="post" class="add-form">
+        <label><span>名前 <span class="req">必須</span></span>
+          <input type="text" name="name" required maxlength="50" placeholder="例：ぶどう">
+        </label>
+        <label><span>メモ</span>
+          <input type="text" name="note" maxlength="200" placeholder="例：山梨県産">
+        </label>
+        <button type="submit">登録する</button>
+      </form>
+    </section>
+
+    <!-- 課題59：一覧と編集・削除（fetch で PATCH / DELETE の API を呼ぶ） -->
+    <section>
+      <h2>登録済みのアイテム</h2>
+      <table>
+        <thead>
+          <tr><th>ID</th><th>名前</th><th>メモ</th><th>更新日時</th><th>操作</th></tr>
+        </thead>
+        <tbody id="items"></tbody>
+      </table>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

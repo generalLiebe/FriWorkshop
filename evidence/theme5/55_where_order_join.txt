@@ -1,0 +1,91 @@
+$ sqlite3 -echo -cmd '.mode table' -cmd '.headers on' theme5/db/workshop.db < theme5/sql/55_where_order_join.sql
+-- 課題55：複数条件での検索・並べ替え，複数テーブルの結合
+-- 複数条件（AND / OR）＋並べ替え
+SELECT id, name, age FROM users
+WHERE age >= 21 AND email LIKE '%@example.com'
+ORDER BY age DESC, name ASC;
++----+-------+-----+
+| id | name  | age |
++----+-------+-----+
+| 4  | 高橋 美咲 | 23  |
+| 2  | 佐藤 花子 | 22  |
+| 1  | 山田 太郎 | 22  |
++----+-------+-----+
+
+SELECT id, name, age FROM users
+WHERE age = 20 OR name LIKE '高橋%'
+ORDER BY id;
++----+-------+-----+
+| id | name  | age |
++----+-------+-----+
+| 3  | 鈴木 一郎 | 20  |
+| 4  | 高橋 美咲 | 23  |
++----+-------+-----+
+
+-- 2つ目のテーブル：投稿（users と 1対多）
+PRAGMA foreign_keys = ON;
+CREATE TABLE posts (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,  -- 外部キー
+  title      TEXT    NOT NULL,
+  likes      INTEGER NOT NULL DEFAULT 0 CHECK (likes >= 0),
+  created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+INSERT INTO posts (user_id, title, likes) VALUES
+  (1, 'SQLを始めました',          3),
+  (1, 'JOINがわかってきた',       8),
+  (2, 'Expressでサーバを作った',  5),
+  (3, '今日のゼミのメモ',         1),
+  (2, 'CSS Gridが便利',           12);
+
+-- 存在しないユーザへの投稿は外部キー制約で拒否される
+Runtime error near line 29: FOREIGN KEY constraint failed (19)
+INSERT INTO posts (user_id, title) VALUES (99, '幽霊の投稿');
+
+-- INNER JOIN：投稿と投稿者名を結合（いいね数の多い順）
+SELECT p.id, u.name AS 投稿者, p.title, p.likes
+FROM posts AS p
+JOIN users AS u ON p.user_id = u.id
+WHERE p.likes >= 3
+ORDER BY p.likes DESC;
++----+-------+-----------------+-------+
+| id |  投稿者  |      title      | likes |
++----+-------+-----------------+-------+
+| 5  | 佐藤 花子 | CSS Gridが便利     | 12    |
+| 2  | 山田 太郎 | JOINがわかってきた     | 8     |
+| 3  | 佐藤 花子 | Expressでサーバを作った | 5     |
+| 1  | 山田 太郎 | SQLを始めました       | 3     |
++----+-------+-----------------+-------+
+
+-- LEFT JOIN＋GROUP BY：投稿していないユーザも含めて投稿数を集計
+SELECT u.name, COUNT(p.id) AS 投稿数, COALESCE(SUM(p.likes), 0) AS いいね合計
+FROM users AS u
+LEFT JOIN posts AS p ON p.user_id = u.id
+GROUP BY u.id
+ORDER BY 投稿数 DESC, u.id;
++-------+-----+-------+
+| name  | 投稿数 | いいね合計 |
++-------+-----+-------+
+| 山田 太郎 | 2   | 11    |
+| 佐藤 花子 | 2   | 17    |
+| 鈴木 一郎 | 1   | 1     |
+| 高橋 美咲 | 0   | 0     |
++-------+-----+-------+
+
+$ sqlite3 theme5/db/workshop.db '.schema'
+CREATE TABLE users (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,          -- 自動採番される主キー
+  name       TEXT    NOT NULL,                           -- 名前（必須）
+  email      TEXT    NOT NULL UNIQUE,                    -- メールアドレス（必須・重複不可）
+  age        INTEGER CHECK (age >= 0),                   -- 年齢（任意・0以上）
+  created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))  -- 登録日時（自動）
+);
+CREATE TABLE sqlite_sequence(name,seq);
+CREATE TABLE posts (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,  -- 外部キー
+  title      TEXT    NOT NULL,
+  likes      INTEGER NOT NULL DEFAULT 0 CHECK (likes >= 0),
+  created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
