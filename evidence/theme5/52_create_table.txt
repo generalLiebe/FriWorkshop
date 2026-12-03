@@ -1,0 +1,22 @@
+$ sqlite3 -echo -cmd '.mode table' -cmd '.headers on' theme5/db/workshop.db < theme5/sql/52_create_table.sql
+-- 課題52：ユーザ情報テーブル
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE users (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,          -- 自動採番される主キー
+  name       TEXT    NOT NULL,                           -- 名前（必須）
+  email      TEXT    NOT NULL UNIQUE,                    -- メールアドレス（必須・重複不可）
+  age        INTEGER CHECK (age >= 0),                   -- 年齢（任意・0以上）
+  created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))  -- 登録日時（自動）
+);
+
+$ sqlite3 theme5/db/workshop.db '.tables'
+users
+$ sqlite3 theme5/db/workshop.db '.schema users'
+CREATE TABLE users (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,          -- 自動採番される主キー
+  name       TEXT    NOT NULL,                           -- 名前（必須）
+  email      TEXT    NOT NULL UNIQUE,                    -- メールアドレス（必須・重複不可）
+  age        INTEGER CHECK (age >= 0),                   -- 年齢（任意・0以上）
+  created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))  -- 登録日時（自動）
+);

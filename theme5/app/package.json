@@ -1,0 +1,16 @@
+{
+  "name": "theme5-app",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "dev": "node --watch --disable-warning=ExperimentalWarning server.js",
+    "tables": "node --disable-warning=ExperimentalWarning list-tables.js",
+    "sqli": "node --disable-warning=ExperimentalWarning sqli-demo.js"
+  },
+  "description": "FriWorkshop テーマ5 DB連携アプリ",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}

@@ -1,0 +1,11 @@
+$ sqlite3 --version
+3.43.2 2023-10-10 13:08:14 1b37c146ee9ebb7acd0160c0ab1fd11017a419fa8a3187386ed8cb32b709aapl (64-bit)
+
+$ sqlite3 theme5/db/workshop.db 'VACUUM;'   # 空のDBファイルを作成
+$ ls -l theme5/db/workshop.db
+-rw-r--r--@ 4096 theme5/db/workshop.db
+$ file theme5/db/workshop.db
+theme5/db/workshop.db: SQLite 3.x database, last written using SQLite version 3043002, unused bytes 12, file counter 1, database pages 1, cookie 0x1, schema 0, unknown 0 encoding, version-valid-for 1
+$ sqlite3 theme5/db/workshop.db
+sqlite> .tables
+sqlite> （何も表示されない＝テーブルはまだ無い）

@@ -1,0 +1,32 @@
+$ npm run sqli
+=== ✗ 文字列連結でSQLを組み立てた場合（危険） ===
+
+入力: name="alice", password="alice-secret"
+実行されるSQL: SELECT id, name FROM users WHERE name = 'alice' AND password = 'alice-secret'
+結果: ログイン成功 → [{"id":1,"name":"alice"}]
+
+入力: name="alice", password="wrong"
+実行されるSQL: SELECT id, name FROM users WHERE name = 'alice' AND password = 'wrong'
+結果: ログイン失敗
+
+入力: name="admin' --", password="なんでもよい"
+実行されるSQL: SELECT id, name FROM users WHERE name = 'admin' --' AND password = 'なんでもよい'
+結果: ログイン成功 → [{"id":3,"name":"admin"}]
+
+入力: name="x' OR '1'='1", password="x' OR '1'='1"
+実行されるSQL: SELECT id, name FROM users WHERE name = 'x' OR '1'='1' AND password = 'x' OR '1'='1'
+結果: ログイン成功 → [{"id":1,"name":"alice"},{"id":2,"name":"bob"},{"id":3,"name":"admin"}]
+
+=== ✓ プレースホルダ（?）を使った場合（安全） ===
+
+入力: name="alice", password="alice-secret"
+結果: ログイン成功 → [{"id":1,"name":"alice"}]
+
+入力: name="alice", password="wrong"
+結果: ログイン失敗
+
+入力: name="admin' --", password="なんでもよい"
+結果: ログイン失敗
+
+入力: name="x' OR '1'='1", password="x' OR '1'='1"
+結果: ログイン失敗
