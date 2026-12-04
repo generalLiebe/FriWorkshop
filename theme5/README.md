@@ -357,96 +357,15 @@ SQLiteのバージョン: 3.50.0
 
 ## 57. Webサーバとデータベースの連携
 
-テーマ4の `/api/items` を，メモリ上の配列ではなくSQLiteで管理するように書き換えた．APIのURL・メソッド・ステータスコードはテーマ4と同じままで，データの置き場所だけを変えている．あわせて，メモ（`note`）と作成・更新日時（`created_at` / `updated_at`）の列を追加した．
+テーマ4の `/api/items` を，メモリ上の配列ではなくSQLiteで管理するように書き換えた．メモ（`note`）と作成・更新日時の列を追加している．
 
-配列はサーバのプロセスのメモリ上にあるだけなので，サーバを再起動するとデータが消えてしまう．データベースに保存すれば，データはファイル（`app/data/app.db`）に残るため，再起動しても消えない．
-
-### 全体の流れ
-
-`GET /api/items` を受け取ってから，JSONを返すまでの流れは次の通り．
-
-```
-クライアント（curl・ブラウザ）
-   │ ① GET /api/items
-   ▼
-Express（server.js）
-   │ ② ルーティングで app.get('/api/items', ...) の関数が呼ばれる
-   │ ③ 準備済みのSQL「SELECT * FROM items ORDER BY id」を実行
-   ▼
-node:sqlite（DatabaseSync）
-   │ ④ DBファイル data/app.db を読み，行を取り出す
-   ▼
-Express
-   │ ⑤ 行の配列 [{id:1, name:'りんご', ...}, ...] を res.json() でJSONに変換
-   ▼
-クライアント
-     ⑥ 200 OK と JSON を受け取る
-```
-
-### ファイルの役割分担
-
-| ファイル | 役割 |
-|---|---|
-| [`app/db.js`](app/db.js) | DBファイルを開き，テーブルが無ければ作り，空なら初期データを入れる．開いたDB（`db`）を他のファイルに渡す |
-| [`app/server.js`](app/server.js) | Expressのサーバ本体．`db.js` から `db` を受け取り，SQLを実行してレスポンスを返す |
-
-以下，それぞれのコードを上から順に，少しずつ区切って説明する．（「〇行目」は各ファイルの行番号．）
-
----
-
-### [`app/db.js`](app/db.js)：DBの接続とテーブル作成
-
-#### 2〜4行目：必要な機能の読み込み
+[`app/db.js`](app/db.js)（接続とテーブル作成）
 
 ```js
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-```
+// …
+export const db = new DatabaseSync(dbPath);   // 既定は app/data/app.db
 
-- **2行目** `import { DatabaseSync } from 'node:sqlite';`
-  Node.jsに最初から入っているSQLite用のモジュール `node:sqlite` から，`DatabaseSync` という部品（クラス）を読み込む．これを使ってDBファイルを開く．`node:` で始まる名前は「Node.js組み込みのモジュール」という意味で，`npm install` は不要．
-- **3行目** `import { mkdirSync } from 'node:fs';`
-  ファイル操作用のモジュール `node:fs` から，フォルダを作る関数 `mkdirSync` を読み込む．
-- **4行目** `import { fileURLToPath } from 'node:url';`
-  `file:///Users/...` のような「URL形式の場所」を，`/Users/...` のような「普通のパス」に変換する関数を読み込む．6行目で使う．
-
-#### 6〜7行目：DBファイルを置くフォルダの準備
-
-```js
-const dataDir = fileURLToPath(new URL('./data/', import.meta.url));
-mkdirSync(dataDir, { recursive: true });
-```
-
-- **6行目** `const dataDir = fileURLToPath(new URL('./data/', import.meta.url));`
-  `db.js` と同じフォルダにある `data/` フォルダの場所を求めて，`dataDir` に入れる．内側から順に読むと次のようになる．
-  1. `import.meta.url`：このファイル（`db.js`）自身の場所．例：`file:///Users/.../theme5/app/db.js`
-  2. `new URL('./data/', import.meta.url)`：そこから見た `./data/` の場所．例：`file:///Users/.../theme5/app/data/`
-  3. `fileURLToPath(...)`：それを普通のパスに変換する．例：`/Users/.../theme5/app/data/`
-
-  単に `'./data/'` と書くと，「コマンドを実行したフォルダ」から見た場所になってしまう．この書き方にしておけば，どのフォルダから `node` を実行しても，必ず `db.js` の隣の `data/` を指す．
-- **7行目** `mkdirSync(dataDir, { recursive: true });`
-  `data/` フォルダを作る．`recursive: true` を付けると，すでにフォルダがある場合もエラーにならない（何もしない）．SQLiteはDBファイルを自動で作ってくれるが，フォルダまでは作らないため，先に用意しておく．
-
-#### 10〜11行目：DBファイルを開く
-
-```js
-export const dbPath = process.env.DB_PATH ?? `${dataDir}app.db`;
-export const db = new DatabaseSync(dbPath);
-```
-
-- **10行目** `` export const dbPath = process.env.DB_PATH ?? `${dataDir}app.db`; ``
-  使うDBファイルの場所を決める．
-  - `process.env.DB_PATH`：環境変数 `DB_PATH` の値．`DB_PATH=test.db npm start` のように起動すると，別のDBファイルを使える．
-  - `??`：左側が「値なし」（`undefined` または `null`）のときだけ右側を使う演算子．環境変数を指定しなければ，右側の `data/app.db` が使われる．
-  - `` `${dataDir}app.db` ``：テンプレート文字列．`${...}` の部分に変数の値が埋め込まれ，`/Users/.../theme5/app/data/app.db` になる．
-  - `export`：この変数を他のファイルから `import` できるようにする．
-- **11行目** `export const db = new DatabaseSync(dbPath);`
-  DBファイルを開き，その「接続」を `db` に入れる．ファイルが無ければ空のDBファイルが新しく作られる（課題51で `sqlite3` コマンドを使ったのと同じこと）．以降は，この `db` を通してSQLを実行する．`export` しているので，`server.js` からも同じ `db` を使える．
-
-#### 13〜22行目：テーブルの作成
-
-```js
 db.exec(`
   PRAGMA foreign_keys = ON;
   CREATE TABLE IF NOT EXISTS items (
@@ -457,26 +376,8 @@ db.exec(`
     updated_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
   );
 `);
-```
 
-- **13行目** `` db.exec(` ... `); ``
-  `` ` `` で囲んだ中のSQLをそのまま実行する．`exec` は「結果を受け取らなくてよいSQL」（テーブル作成など）を実行するためのメソッドで，`;` で区切った複数の文をまとめて実行できる．`` ` ``（バッククォート）で囲むと，文字列を複数行にわたって書ける．
-- **14行目** `PRAGMA foreign_keys = ON;`
-  `PRAGMA` はSQLite独自の設定用の命令．外部キー制約（課題55の `posts.user_id` のような，他のテーブルを参照する列のチェック）を有効にする．SQLiteでは初期状態で無効になっており，DBを開くたびに設定する必要がある．今の `items` テーブルには外部キーが無いので効果はないが，テーブルを増やしたときのために入れている．
-- **15行目** `CREATE TABLE IF NOT EXISTS items (`
-  `items` という名前のテーブルを作る．`IF NOT EXISTS` は「まだ無いときだけ作る」という意味．サーバは何度も起動するので，これが無いと2回目の起動時に「テーブルはすでにある」というエラーで止まってしまう．
-- **16行目** `id INTEGER PRIMARY KEY AUTOINCREMENT,`
-  整数のID列．`PRIMARY KEY`（主キー）なので，各行を区別する番号になる．`AUTOINCREMENT` により，追加するたびにDBが1, 2, 3, ...と自動で番号を振る．削除された番号は再利用されない．
-- **17行目** `name TEXT NOT NULL CHECK (length(trim(name)) > 0),`
-  名前の列（文字列）．`NOT NULL` で空（値なし）を禁止する．`CHECK (...)` は「この条件を満たさないデータは入れない」という制約で，`trim(name)` で前後の空白を取り除いた後の文字数 `length(...)` が0より大きい，つまり空白だけの名前を拒否する．`server.js` でも入力チェックはしているが，プログラムにミスがあってもおかしなデータが入らないよう，DB側にも最後の守りを置いている．
-- **18行目** `note TEXT NOT NULL DEFAULT '',`
-  メモの列．`DEFAULT ''` により，追加時に値を指定しなければ空文字になる．
-- **19〜20行目** `created_at` / `updated_at ... DEFAULT (datetime('now', 'localtime'))`
-  作成日時と更新日時の列．`datetime('now', 'localtime')` はSQLiteの関数で，現在の日時を日本時間で `2026-12-04 00:50:18` の形の文字列にする．指定しなければ，追加した瞬間の日時が自動で入る．（SQLiteには日時専用の型が無いので，`TEXT` で持つ．`DEFAULT` に関数を書くときは `( )` で囲む決まりがある．）
-
-#### 25〜29行目：初期データの投入（初回だけ）
-
-```js
+// 初回起動時（テーブルが空のとき）だけ，テーマ4と同じ初期データを入れる
 const { count } = db.prepare('SELECT COUNT(*) AS count FROM items').get();
 if (count === 0) {
   const insert = db.prepare('INSERT INTO items (name) VALUES (?)');
@@ -484,57 +385,7 @@ if (count === 0) {
 }
 ```
 
-- **25行目** `const { count } = db.prepare('SELECT COUNT(*) AS count FROM items').get();`
-  `items` テーブルの行数を数える．
-  - `SELECT COUNT(*) AS count FROM items`：行数を数え，その結果に `count` という名前を付けるSQL．
-  - `db.prepare(SQL)`：SQLを実行できる状態に準備する（後の②で詳しく説明）．
-  - `.get()`：準備したSQLを実行し，結果の最初の1行を返す．ここでは `{ count: 3 }` のようなオブジェクトになる．
-  - `const { count } = ...`：分割代入．オブジェクトの `count` の値だけを取り出して，変数 `count` に入れる．
-- **26行目** `if (count === 0) {`
-  行数が0，つまりテーブルを作ったばかりで中身が空のときだけ，中の処理を行う．毎回データを入れると，再起動のたびに同じデータが増えてしまうため．
-- **27行目** `const insert = db.prepare('INSERT INTO items (name) VALUES (?)');`
-  1行追加するSQLを準備する．`?` は「後から値を入れる場所」（プレースホルダ）．
-- **28行目** `for (const name of ['りんご', 'バナナ', 'みかん']) insert.run(name);`
-  配列の要素を1つずつ `name` に入れて繰り返す．`insert.run(name)` で `?` に `name` を入れてSQLを実行する．つまり `INSERT INTO items (name) VALUES ('りんご')` などが3回実行される．`note` と日時は書いていないので，18〜20行目の `DEFAULT` の値が入る．
-
----
-
-### [`app/server.js`](app/server.js)：サーバ本体（課題57に関係する部分）
-
-#### 2〜6行目：読み込みとアプリの作成
-
-```js
-import express from 'express';
-import { db, dbPath } from './db.js';
-
-const app = express();
-const PORT = process.env.PORT ?? 3000;
-```
-
-- **2行目** `import express from 'express';`
-  `npm install` したExpressを読み込む．
-- **3行目** `import { db, dbPath } from './db.js';`
-  `db.js` で `export` した `db`（DBへの接続）と `dbPath`（DBファイルの場所）を受け取る．`import` した時点で `db.js` の中身が上から実行されるので，この行が終わった時点で「DBを開く → テーブルを作る → 初期データを入れる」まで済んでいる．
-- **5行目** `const app = express();`
-  Expressのアプリ本体を作る．以降，`app.get(...)` などでURLごとの処理を登録していく．
-- **6行目** `const PORT = process.env.PORT ?? 3000;`
-  待ち受けるポート番号．環境変数 `PORT` があればそれを，無ければ3000を使う．
-
-#### 8〜10行目：ミドルウェアの登録
-
-```js
-app.use(express.json());                          // JSONボディ（API用）
-app.use(express.urlencoded({ extended: false })); // フォームのボディ（name=...&note=...）
-app.use(express.static(new URL('./public/', import.meta.url).pathname)); // フォーム画面
-```
-
-`app.use(...)` は，すべてのリクエストに対して，ルートの処理より先に実行される処理（ミドルウェア）を登録する．
-
-- **8行目** `express.json()`：JSON形式で送られたボディを読み取り，`req.body` に入れる（テーマ4の課題43と同じ）．課題57のGETでは使わないが，追加・更新（課題58・59）で使う．
-- **9行目** `express.urlencoded(...)`：HTMLフォームから送られた `name=...&note=...` 形式のボディを読み取り，`req.body` に入れる（課題58で使う）．
-- **10行目** `express.static(...)`：`public/` フォルダの中のファイル（HTML・CSS・JS）を，そのままブラウザに返す．`http://localhost:3000/` を開くとフォーム画面（`public/index.html`）が表示されるのはこのため．フォルダの場所は `db.js` の6行目と同じ考え方で求めている（`.pathname` でURLからパスの部分を取り出している）．
-
-#### 13〜20行目：SQLの準備
+[`app/server.js`](app/server.js) より（SQLは起動時に1回だけ準備し，使い回す）
 
 ```js
 const sql = {
@@ -545,82 +396,11 @@ const sql = {
                       WHERE id = ?`),
   remove: db.prepare('DELETE FROM items WHERE id = ?'),
 };
-```
 
-- **13行目** `const sql = {`
-  このアプリで使うSQLをまとめて入れておくオブジェクトを作る．`sql.all`，`sql.get` のように名前で取り出せるようにしている．
-- **14行目** `all: db.prepare('SELECT * FROM items ORDER BY id'),`
-  「`items` テーブルの全列（`*`）を，`id` の小さい順（`ORDER BY id`）にすべて取り出す」SQL．**一覧取得（課題57）で使う．**
-- **15行目** `get: db.prepare('SELECT * FROM items WHERE id = ?'),`
-  「`id` が `?` に一致する行を取り出す」SQL．**1件取得（課題57）で使う．**
-- **16行目** `insert: ...`：1行追加するSQL（課題58で使う）．
-- **17〜18行目** `update: ...`：指定した `id` の行の `name`・`note` を書き換え，`updated_at` を現在日時にするSQL（課題59で使う）．
-- **19行目** `remove: ...`：指定した `id` の行を削除するSQL（課題59で使う）．
-
-`db.prepare(SQL)` は，SQL文を解析して，いつでも実行できる状態にしたもの（**プリペアドステートメント**）を返す．サーバ起動時に1回だけ準備しておき，リクエストが来るたびにそれを使い回すことで，毎回SQLを解析し直す手間が省ける．また，`?` の部分には実行時に値を渡すので，入力値がSQLの一部として解釈されることがない（課題58のSQLインジェクション対策）．
-
-準備したSQLは，次の3つのメソッドで実行する．
-
-| メソッド | 使う場面 | 戻り値 |
-|---|---|---|
-| `.all(値...)` | 複数行を取り出すとき | 行の配列（0件なら `[]`） |
-| `.get(値...)` | 1行だけ取り出すとき | 最初の1行（無ければ `undefined`） |
-| `.run(値...)` | 追加・更新・削除のとき | `{ changes: 変更した行数, lastInsertRowid: 追加した行のID }` |
-
-`( )` に渡した値は，SQLの `?` に前から順に入る．
-
-#### 25行目：IDを数値に変換する関数
-
-```js
-const toId = (v) => (/^\d+$/.test(v) ? Number(v) : null);
-```
-
-- **25行目** URLから受け取ったIDを数値に変換する関数 `toId` を定義する．
-  - `(v) => (...)`：アロー関数．引数 `v` を受け取り，`( )` の中の値を返す．
-  - `/^\d+$/`：正規表現．`^` は先頭，`\d+` は「数字が1文字以上」，`$` は末尾を表し，全体で「数字だけでできている文字列」に一致する．
-  - `.test(v)`：`v` がその正規表現に一致すれば `true`，しなければ `false`．
-  - `条件 ? A : B`：条件が `true` なら `A`，`false` なら `B`（三項演算子）．
-  - `Number(v)`：文字列を数値に変換する．`"2"` → `2`．
-
-  URLのパスパラメータ（`req.params.id`）は必ず文字列で届くため，数値に変換してからDBの検索に使う．`"abc"` や `"-1"`，`"2.5"` のような数字だけでない値は `null` にして，後で「見つからない」として扱う．
-
-#### 27〜28行目：404を返す関数
-
-```js
-const notFound = (res, id) =>
-  res.status(404).json({ error: 'Not Found', message: `id=${id} のアイテムは存在しません` });
-```
-
-- **27〜28行目** 指定したIDのアイテムが無かったときに，404のレスポンスを返す関数．`res.status(404)` でステータスコードを404にし，続けて `.json({...})` でエラーの内容をJSONで返す．1件取得・更新・削除の3か所で同じ処理が必要なので，関数にまとめている．
-
-#### 32〜34行目：一覧を返すAPI（`GET /api/items`）
-
-```js
 app.get('/api/items', (req, res) => {
   res.json(sql.all.all());
 });
-```
 
-- **32行目** `app.get('/api/items', (req, res) => {`
-  「`/api/items` に GET リクエストが来たら，この関数を実行する」という登録（ルーティング）．`req` にはリクエストの情報が，`res` にはレスポンスを返すための機能が入っている．
-- **33行目** `res.json(sql.all.all());`
-  - `sql.all`：14行目で準備した「全件を取り出すSQL」．
-  - `.all()`：それを実行して，全行を配列で受け取るメソッド．
-    （1つ目の `all` は自分で付けた名前，2つ目の `all()` は `node:sqlite` のメソッドで，たまたま同じ名前になっている．）
-  - `res.json(配列)`：配列をJSONの文字列に変換し，`Content-Type: application/json` を付けて，ステータス200で返す．
-
-  DBから取り出した1行は，**列名をキーにしたオブジェクト**になる．たとえば id=2 の行は次のようになる．
-
-  ```js
-  { id: 2, name: 'バナナ', note: '', created_at: '2026-12-04 00:50:18', updated_at: '2026-12-04 00:50:18' }
-  ```
-
-  SQLiteの `INTEGER` はJavaScriptの数値に，`TEXT` は文字列になるので，そのまま `res.json()` に渡すだけでJSONにできる．
-- **34行目** `});`：32行目の関数と `app.get(` の閉じかっこ．
-
-#### 37〜42行目：1件を返すAPI（`GET /api/items/:id`）
-
-```js
 app.get('/api/items/:id', (req, res) => {
   const id = toId(req.params.id);
   const item = id && sql.get.get(id);
@@ -629,39 +409,7 @@ app.get('/api/items/:id', (req, res) => {
 });
 ```
 
-- **37行目** `app.get('/api/items/:id', (req, res) => {`
-  `/api/items/2` のようなURLへのGETを受け付ける．`:id` の部分は**パスパラメータ**で，実際のURLの `2` が `req.params.id` に入る．
-- **38行目** `const id = toId(req.params.id);`
-  25行目の関数で，文字列 `"2"` を数値 `2` に変換する．数字でなければ `null` になる．
-- **39行目** `const item = id && sql.get.get(id);`
-  `&&` は「左側が `null` などの“偽”の値なら，右側を実行せずに左側の値を返す」演算子．
-  - `id` が `null`（数字でないIDだった）→ DBは検索せず，`item` は `null`．
-  - `id` が数値 → `sql.get.get(id)` を実行する．15行目のSQLの `?` に `id` が入り，`SELECT * FROM items WHERE id = 2` が実行される．見つかればその行のオブジェクト，見つからなければ `undefined` が `item` に入る．
-  （ここでも1つ目の `get` は自分で付けた名前，2つ目の `get()` は `node:sqlite` のメソッド．）
-- **40行目** `if (!item) return notFound(res, req.params.id);`
-  `item` が `null` か `undefined`，つまりアイテムが無ければ，27行目の関数で404を返す．`return` で関数を終えるので，41行目は実行されない．
-- **41行目** `res.json(item);`
-  見つかった1行をJSONで返す（ステータス200）．
-
-#### 最後の行：サーバの起動
-
-```js
-app.listen(PORT, () => {
-  console.log(`DB: ${dbPath}`);
-  console.log(`Server listening on http://localhost:${PORT}`);
-});
-```
-
-- `app.listen(PORT, ...)`：指定したポートでリクエストの待ち受けを始める．待ち受けが始まると，2つ目の引数の関数が呼ばれる．
-- `console.log(...)`：ターミナルに，使っているDBファイルの場所と，アクセスするURLを表示する．
-
-### 補足：`DatabaseSync` は「同期」で動く
-
-`node:sqlite` の `DatabaseSync` は，名前の通り**同期的**に動く．つまり，SQLを実行すると結果が返ってくるまで次の行に進まない．そのため `await` を書かなくても，33行目の `sql.all.all()` のように普通の関数と同じ感覚で結果を受け取れる．
-
-書き方が簡単な反面，SQLの実行中はサーバが他のリクエストを処理できない．今回のような小さなアプリでは問題にならないが，大量のアクセスがあるサービスでは，非同期で動くライブラリや，MySQL・PostgreSQLなどのDBサーバを使うのが一般的である．
-
-### 動作確認
+`node:sqlite` の `DatabaseSync` は名前の通り**同期的に**動く（`await` が要らない）．`.all()` は全行の配列，`.get()` は最初の1行（無ければ `undefined`），`.run()` は `{ changes, lastInsertRowid }` を返す．
 
 証跡：[`57_api_items.txt`](../evidence/theme5/57_api_items.txt)
 
@@ -685,12 +433,7 @@ id  name
 3   みかん
 ```
 
-確認できたこと：
-
-1. `GET /api/items` で，DBに入っている3件がJSONの配列として返ってきた（`Content-Type: application/json`）．
-2. `GET /api/items/2` で，id=2の1件だけが返ってきた．
-3. `sqlite3` コマンドでDBファイルを直接見た結果と，APIの結果が一致した．つまり，APIは本当にDBの中身を返している．
-4. サーバを再起動した後も，追加・更新したデータが残っていた（課題59の証跡 [`59_update_delete.txt`](../evidence/theme5/59_update_delete.txt) の末尾）．
+APIの結果と，`sqlite3` コマンドでDBファイルを直接見た結果が一致している．
 
 ---
 
