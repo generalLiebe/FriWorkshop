@@ -1,0 +1,57 @@
+$ curl -sk -i -X POST https://localhost:3443/api/register -H 'Content-Type: application/json' -d '{"username":"taro","password":"correct-horse-42"}'
+HTTP/1.1 201 Created
+X-Powered-By: Express
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Content-Type: application/json; charset=utf-8
+Content-Length: 26
+
+{"id":1,"username":"taro"}
+
+$ curl -sk -i -X POST https://localhost:3443/api/register -H 'Content-Type: application/json' -d '{"username":"hanako","password":"blue-sky-2026"}'
+HTTP/1.1 201 Created
+X-Powered-By: Express
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Content-Type: application/json; charset=utf-8
+Content-Length: 28
+
+{"id":2,"username":"hanako"}
+
+$ curl -sk -i -X POST https://localhost:3443/api/register -H 'Content-Type: application/json' -d '{"username":"taro","password":"another-pass-99"}'
+HTTP/1.1 409 Conflict
+X-Powered-By: Express
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Content-Type: application/json; charset=utf-8
+Content-Length: 81
+
+{"error":"Conflict","message":"このユーザ名は既に使われています"}
+
+$ curl -sk -i -X POST https://localhost:3443/api/register -H 'Content-Type: application/json' -d '{"username":"TARO","password":"another-pass-99"}'
+HTTP/1.1 409 Conflict
+X-Powered-By: Express
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Content-Type: application/json; charset=utf-8
+Content-Length: 81
+
+{"error":"Conflict","message":"このユーザ名は既に使われています"}
+
+$ curl -sk -i -X POST https://localhost:3443/api/register -H 'Content-Type: application/json' -d '{"username":"jiro","password":"short"}'
+HTTP/1.1 400 Bad Request
+X-Powered-By: Express
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Content-Type: application/json; charset=utf-8
+Content-Length: 88
+
+{"error":"Bad Request","message":"パスワードは8〜128文字にしてください"}
+
+$ sqlite3 -line data/auth.db 'SELECT * FROM users'
+           id = 1
+     username = taro
+password_hash = scrypt$17$8$1$px16mAvi8hsKCDMuSK/HCw==$nh2Zv9BXbZhkx+Arae8VYC7EJsPL8kQph4ZU8iJZ6o/qvdJ021i28uzO/hhLClZ1lbhj+xKJl9+wNgN24A0P8w==
+   created_at = 2026-12-11 02:10:39
+
+           id = 2
+     username = hanako
+password_hash = scrypt$17$8$1$gog+ThTJ5RaLRDdIjIa4Gw==$67Qnen8zWn0xbx5AUblRu5NFpwfBFz0SqCcXjOja8cFNnu6+DWwCOyZzbQBxRBS0DDpAGFkwbTkJjXfb7FWxpQ==
+   created_at = 2026-12-11 02:10:39
+
+

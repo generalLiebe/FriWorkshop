@@ -9,6 +9,7 @@
 | 2 | HTML・CSSの基本とWebページ公開（課題20〜29） | [theme2/README.md](theme2/README.md)（公開ページ：https://generalliebe.github.io/FriWorkshop/ ） |
 | 4 | API設計・実装の基礎（課題40〜49） | [theme4/README.md](theme4/README.md) |
 | 5 | データベースとの連携（課題50〜59） | [theme5/README.md](theme5/README.md) |
+| 6 | ユーザ認証とセッション管理（課題60〜69） | [theme6/README.md](theme6/README.md) |
 
 以下はテーマ0「GitとGitHubの基本・演習」の各課題の作業内容と証跡（コマンドと実行結果）です．
 
