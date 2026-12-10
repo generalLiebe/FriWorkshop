@@ -1,0 +1,40 @@
+$ curl -sk -i -X POST https://localhost:3443/api/login -H 'Content-Type: application/json' -d '{"username":"taro","password":"correct-horse-42"}'
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Content-Type: application/json; charset=utf-8
+Content-Length: 72
+Set-Cookie: sid=s%3ADQTY9gO6F_7wcbNED9zkt2MaTwgbtSZK.BPZelC5nRi6Tsq%2FYXh9GCInL2MnOb5w7nwORm1mhaAU; Path=/; Expires=Thu, 10 Dec 2026 17:40:40 GMT; HttpOnly; Secure; SameSite=Lax
+
+{"message":"ログインしました","user":{"id":1,"username":"taro"}}
+
+$ curl -sk -i -X POST https://localhost:3443/api/login -H 'Content-Type: application/json' -d '{"username":"taro","password":"wrong-password"}'
+HTTP/1.1 401 Unauthorized
+X-Powered-By: Express
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Content-Type: application/json; charset=utf-8
+Content-Length: 88
+
+{"error":"Unauthorized","message":"ユーザ名またはパスワードが違います"}
+
+$ curl -sk -i -X POST https://localhost:3443/api/login -H 'Content-Type: application/json' -d '{"username":"nobody","password":"correct-horse-42"}'
+HTTP/1.1 401 Unauthorized
+X-Powered-By: Express
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Content-Type: application/json; charset=utf-8
+Content-Length: 88
+
+{"error":"Unauthorized","message":"ユーザ名またはパスワードが違います"}
+
+# 応答にかかった時間の比較（各3回）
+# 存在しないユーザでもダミーのハッシュと照合するので，パスワード違いと同じくらい時間がかかる
+$ for i in 1 2 3; do
+    curl -sk -o /dev/null -w 'パスワード違い   %{http_code} %{time_total}s\n' -X POST https://localhost:3443/api/login -H 'Content-Type: application/json' -d '{"username":"taro","password":"wrong-password"}'
+    curl -sk -o /dev/null -w '存在しないユーザ %{http_code} %{time_total}s\n' -X POST https://localhost:3443/api/login -H 'Content-Type: application/json' -d '{"username":"nobody","password":"wrong-password"}'
+  done
+パスワード違い   401 0.188030s
+存在しないユーザ 401 0.174099s
+パスワード違い   401 0.181369s
+存在しないユーザ 401 0.175519s
+パスワード違い   401 0.170575s
+存在しないユーザ 401 0.174001s

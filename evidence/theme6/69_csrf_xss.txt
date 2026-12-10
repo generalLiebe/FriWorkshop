@@ -1,0 +1,21 @@
+# 他のサイト（Origin: https://evil.example）からのPOSTは403
+$ curl -sk -i -X POST https://localhost:3443/api/login -H 'Content-Type: application/json' -H 'Origin: https://evil.example' -d '{"username":"taro","password":"correct-horse-42"}'
+HTTP/1.1 403 Forbidden
+X-Powered-By: Express
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Content-Type: application/json; charset=utf-8
+Content-Length: 97
+
+{"error":"Forbidden","message":"他のサイトからのリクエストは受け付けません"}
+
+# 自分のサイト（Origin: https://localhost:3443）からのPOSTは通る
+$ curl -sk -o /dev/null -w '%{http_code}\n' -X POST https://localhost:3443/api/login -H 'Content-Type: application/json' -H 'Origin: https://localhost:3443' -d '{"username":"taro","password":"correct-horse-42"}'
+200
+
+
+# すべての応答に Content-Security-Policy ヘッダーが付いている
+$ curl -sk -I https://localhost:3443/ | grep -i -E '^(HTTP|content-security-policy)'
+HTTP/1.1 200 OK
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+
+

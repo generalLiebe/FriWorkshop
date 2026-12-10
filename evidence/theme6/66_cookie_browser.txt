@@ -1,0 +1,14 @@
+# ログイン後，ブラウザ（Chrome）が保存したクッキー（DevTools Protocol の Network.getCookies で取得）
+{
+  "name": "sid",
+  "value": "s%3A_fG8eeukKH-U…（省略）",
+  "domain": "localhost",
+  "path": "/",
+  "expires": "2026-12-10T17:41:53.852Z",
+  "httpOnly": true,
+  "secure": true,
+  "sameSite": "Lax"
+}
+
+# ページのJavaScriptから document.cookie を読んだ結果（HttpOnly なので sid は見えない）
+""

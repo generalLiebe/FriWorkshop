@@ -1,0 +1,47 @@
+# ログインして，マイページ用のAPIにアクセスできることを確認
+$ curl -sk -o /dev/null -c jar.txt -b jar.txt -X POST https://localhost:3443/api/login -H 'Content-Type: application/json' -d '{"username":"taro","password":"correct-horse-42"}'
+
+
+$ curl -sk -i -c jar.txt -b jar.txt https://localhost:3443/api/me
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Content-Type: application/json; charset=utf-8
+Content-Length: 61
+
+{"id":1,"username":"taro","created_at":"2026-12-11 02:10:39"}
+
+# ログアウト
+$ curl -sk -i -c jar.txt -b jar.txt -X POST https://localhost:3443/api/logout
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Set-Cookie: sid=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=Lax
+Content-Type: application/json; charset=utf-8
+Content-Length: 41
+
+{"message":"ログアウトしました"}
+
+# ログアウト後は，同じクッキーの入れ物（jar.txt）でアクセスしても401
+$ curl -sk -i -c jar.txt -b jar.txt https://localhost:3443/api/me
+HTTP/1.1 401 Unauthorized
+X-Powered-By: Express
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Content-Type: application/json; charset=utf-8
+Content-Length: 64
+
+{"error":"Unauthorized","message":"ログインが必要です"}
+
+# ログアウト前のセッションIDを手動で送っても，サーバ側で破棄済みなので401
+$ curl -sk -i -H "Cookie: sid=<ログアウト前のセッションID>" https://localhost:3443/api/me
+HTTP/1.1 401 Unauthorized
+X-Powered-By: Express
+Content-Security-Policy: default-src 'self'; frame-ancestors 'none'
+Content-Type: application/json; charset=utf-8
+Content-Length: 64
+
+{"error":"Unauthorized","message":"ログインが必要です"}
+
+
+# ブラウザ（Chrome）で「ログアウト」を押した後，ブラウザに残っている localhost のクッキーの数
+0

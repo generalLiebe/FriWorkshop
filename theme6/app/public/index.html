@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ログイン（テーマ6）</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>会員ページ</h1>
+    <p class="lead">ユーザ登録をしてからログインしてください．</p>
+    <p id="flash" class="flash" hidden></p>
+
+    <div class="cards">
+      <section class="card">
+        <h2>ログイン</h2>
+        <form id="login-form">
+          <label><span>ユーザ名</span><input name="username" autocomplete="username" required></label>
+          <label><span>パスワード</span><input name="password" type="password" autocomplete="current-password" required></label>
+          <button type="submit">ログイン</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>ユーザ登録</h2>
+        <form id="register-form">
+          <label><span>ユーザ名 <small>半角英数字と_，3〜20文字</small></span>
+            <input name="username" autocomplete="username" required pattern="[A-Za-z0-9_]{3,20}"></label>
+          <label><span>パスワード <small>8文字以上</small></span>
+            <input name="password" type="password" autocomplete="new-password" required minlength="8"></label>
+          <button type="submit" class="secondary">登録する</button>
+        </form>
+      </section>
+    </div>
+  </main>
+  <script src="login.js"></script>
+</body>
+</html>

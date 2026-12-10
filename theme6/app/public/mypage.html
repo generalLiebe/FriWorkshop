@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>マイページ（テーマ6）</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>マイページ</h1>
+    <p id="flash" class="flash" hidden></p>
+
+    <section id="member" class="card" hidden>
+      <p id="welcome" class="welcome"></p>
+      <dl>
+        <dt>ユーザID</dt><dd id="user-id"></dd>
+        <dt>ユーザ名</dt><dd id="user-name"></dd>
+        <dt>登録日時</dt><dd id="user-created"></dd>
+      </dl>
+      <button id="logout" class="secondary">ログアウト</button>
+    </section>
+
+    <section id="guest" class="card" hidden>
+      <p>このページを見るにはログインが必要です．</p>
+      <p><a href="/">ログイン画面へ</a></p>
+    </section>
+  </main>
+  <script src="mypage.js"></script>
+</body>
+</html>
