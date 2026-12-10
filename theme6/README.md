@@ -25,7 +25,7 @@
 | 63 | ユーザ登録API | ✅ |
 | 64 | ログインAPI | ✅ |
 | 65 | セッション管理 | ✅ |
-| 66 | クッキー属性の設定と確認 | ✅（DevToolsのApplicationタブのスクリーンショットは追加予定） |
+| 66 | クッキー属性の設定と確認 | ✅ |
 | 67 | ログアウト処理 | ✅ |
 | 68 | 認証が必要なAPI | ✅ |
 | 69 | CSRF・XSS対策 | ✅ |
@@ -504,8 +504,9 @@ Set-Cookie: sid=s%3A-U8-zRum6o-Azymj1z5r...; Path=/; Expires=Thu, 10 Dec 2026 17
 
 Chromeで https://localhost:3443 を開いてログインし，デベロッパーツール（`⌥⌘I`）の「Application」タブ →「Storage」→「Cookies」→ `https://localhost:3443` を選ぶと，`sid` の行の「HttpOnly」「Secure」に ✓ が付き，「SameSite」が `Lax` になっていることが確認できる．
 
-<!-- DevToolsのスクリーンショットを evidence/theme6/66_devtools_cookie.png に保存したら，次の行のコメントを外す -->
-<!-- ![DevToolsのApplicationタブ](../evidence/theme6/66_devtools_cookie.png) -->
+![DevToolsのApplicationタブ](../evidence/theme6/66_devtools_cookie.png)
+
+`sid` の行の「HttpOnly」「Secure」に ✓ が付き，「SameSite」が `Lax` になっている．（`_streamlit_xsrf` と `ajs_anonymous_id` は，以前に同じ localhost で動かした別のアプリのクッキー．クッキーはポート番号ではなくホスト名ごとに管理されるため，一緒に表示されている．）
 
 ---
 
